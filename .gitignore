@@ -1,0 +1,34 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# Local research library, drafts, raw/generated data, and manuscript files
+Books/
+Papers/
+Notes/
+Data/
+*.pdf
+*.tex
+*.docx
+*.sqlite
+*.npz
+*.hdf5
+*.bin
+*.mp4
+Code/double_pendulum.xml
+
+# Exclude generated non-README results
+Results/tables/
+Results/animations/
+Results/provenance.json
+Results/figures/*.png
+!Results/figures/fig01_figure_eight_validation.png
+!Results/figures/fig04_pythagorean_close_encounters.png
+!Results/figures/fig05_resonance_stability_maps.png
+!Results/figures/fig08_exoplanet_mc_stability.png
