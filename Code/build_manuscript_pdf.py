@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import mistune
@@ -51,6 +53,12 @@ def latex_to_markdown(tex: str, commit_sha: str) -> str:
 
     body = re.sub(r"\\maketitle", "", body)
     body = re.sub(
+        r"\\section\*\{Code \\& Repository References\}.*?(?=\\begin\{thebibliography\})",
+        "",
+        body,
+        flags=re.S,
+    )
+    body = re.sub(
         r"\\begin\{abstract\}(.*?)\\end\{abstract\}",
         lambda m: "## Abstract\n\n" + m.group(1).strip() + "\n\n",
         body,
@@ -67,7 +75,7 @@ def latex_to_markdown(tex: str, commit_sha: str) -> str:
         caption = cap_m.group(1).strip() if cap_m else ""
         out = ""
         if png_name:
-            out += f"\n\n![{caption}]({png_name})\n\n"
+            out += f"\n\n![](<{png_name}>)\n\n"
         if caption:
             out += f"*Figure:* {caption}\n\n"
         return out
@@ -193,10 +201,65 @@ def _enumerate(block: str) -> str:
     return "\n" + "\n".join(f"{i+1}. {it.strip()}" for i, it in enumerate(items) if it.strip()) + "\n\n"
 
 
-def main(commit_sha: str = "339c6250bc720a8b319d310d75253fd686b23324") -> None:
+def _build_with_tectonic(tex: str, commit_sha: str) -> bool:
+    """Compile the LaTeX manuscript with Tectonic when available."""
+    tectonic = shutil.which("tectonic")
+    if not tectonic:
+        return False
+
+    build_tex = ROOT / "Notes" / "manuscript_v2_build.tex"
+    outdir = ROOT / "Results" / ".pdf_build_tmp"
+    outdir.mkdir(parents=True, exist_ok=True)
+    patched = re.sub(
+        r"\\newcommand\{\\repocommit\}\{[^}]*\}",
+        lambda _: rf"\newcommand{{\repocommit}}{{{commit_sha}}}",
+        tex,
+        count=1,
+    )
+    build_tex.write_text(patched, encoding="utf-8")
+    try:
+        proc = subprocess.run(
+            [tectonic, "-X", "compile", str(build_tex), "--outdir", str(outdir), "--keep-logs"],
+            cwd=ROOT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"Tectonic compilation failed:\n{proc.stdout[-4000:]}")
+        built_pdf = outdir / f"{build_tex.stem}.pdf"
+        OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(built_pdf, OUT_PDF)
+        doc = pymupdf.open(OUT_PDF)
+        print(f"Compiled {OUT_PDF} via Tectonic ({len(doc)} pages, {OUT_PDF.stat().st_size} bytes)")
+        doc.close()
+        return True
+    finally:
+        for path in (build_tex, build_tex.with_suffix(".log")):
+            if path.exists():
+                path.unlink()
+        shutil.rmtree(outdir, ignore_errors=True)
+
+
+def _current_commit() -> str:
+    """Resolve the pushed HEAD commit so PDF links track the repository."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except Exception:
+        return "main"
+
+
+def main(commit_sha: str | None = None) -> None:
+    if not commit_sha:
+        commit_sha = _current_commit()
     tex = TEX_PATH.read_text(encoding="utf-8")
     md_text = latex_to_markdown(tex, commit_sha=commit_sha)
     MD_EXPORT_PATH.write_text(md_text, encoding="utf-8")
+
+    if _build_with_tectonic(tex, commit_sha):
+        return
 
     html_body = mistune.create_markdown(plugins=["table"], escape=False)(md_text)
     full_html = f"""<html>
