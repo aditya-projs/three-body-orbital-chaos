@@ -201,7 +201,7 @@ def make_stage_e_figures(e1_df: pd.DataFrame, e2_df: pd.DataFrame, e3_df: pd.Dat
         (axes[1], 1e-3, "Jupiter-Mass Regime ($\\mu = m_p/M_\\star = 10^{-3}$)"),
     ]:
         sub = e1_df[e1_df["mu"] == mu].copy()
-        # Map unstable runs to high sentinel value (e.g., 50) for log10(max(megno, 1.5)) visualization, or mask cleanly
+        # Map unstable runs to the upper display ceiling (2.0) for log10(max(megno, 1.5)) visualization
         sub["vis_val"] = np.where(sub["unstable"], 2.0, np.log10(np.clip(sub["megno"], 1.5, 80.0)))
         piv = sub.pivot(index="e2", columns="pratio", values="vis_val")
         X, Y = np.meshgrid(piv.columns.values, piv.index.values)
