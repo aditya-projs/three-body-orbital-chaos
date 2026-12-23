@@ -24,13 +24,13 @@ from Code.exoplanets.stage_f_mc_stability import (
     _sample_planet,
     get_system_catalog,
 )
-from Code.v2.task3_4_hill_and_fig7 import wilson_ci
+from Code.experiments.hill_stability_maps import wilson_ci
 
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_V2 = ROOT / "Data" / "v2"
-FIG_V2 = ROOT / "Results" / "v2" / "figures"
-TAB_V2 = ROOT / "Results" / "v2" / "tables"
+DATA_DIR = ROOT / "Data"
+FIG_DIR = ROOT / "Results" / "figures"
+TAB_DIR = ROOT / "Results" / "tables"
 
 # Conversion: 1 AU / yr = 4740.470463533349 m/s (exact IAU: 149597870700 / (365.25 * 86400))
 AU_PER_YR_TO_MPS = 149597870700.0 / (365.25 * 86400.0)
@@ -102,7 +102,7 @@ def check_nominal_rv_and_periods() -> pd.DataFrame:
             }
         )
     df = pd.DataFrame(rows)
-    df.to_csv(DATA_V2 / "task5b_nominal_rv_check.csv", index=False)
+    df.to_csv(DATA_DIR / "nominal_rv_check.csv", index=False)
     return df
 
 
@@ -231,7 +231,7 @@ def run_inclination_priors_mc(n_mc: int = 150) -> pd.DataFrame:
         rows = list(ex.map(_run_one, tasks, chunksize=8))
     print(f"Task 5d additional priors ({len(rows)} runs) finished in {time.perf_counter() - t0:.1f}s")
     df_new = pd.DataFrame(rows)
-    df_new.to_csv(DATA_V2 / "task5d_inclination_priors_mc.csv", index=False)
+    df_new.to_csv(DATA_DIR / "inclination_priors_mc.csv", index=False)
 
     # Combine with baseline coplanar & uniform(0,20) from Data/stage_f_mc_results.csv for unified summary
     df_base = pd.read_csv(ROOT / "Data" / "stage_f_mc_results.csv")
@@ -256,7 +256,7 @@ def run_inclination_priors_mc(n_mc: int = 150) -> pd.DataFrame:
                 row[f"{kname}_ci95"] = f"[{lo:.1f}, {hi:.1f}]"
             sum_rows.append(row)
     sum_df = pd.DataFrame(sum_rows)
-    sum_df.to_csv(TAB_V2 / "table_v2_mc_all_priors_wilson.csv", index=False)
+    sum_df.to_csv(TAB_DIR / "table_mc_all_priors_wilson.csv", index=False)
     return sum_df
 
 
@@ -280,7 +280,7 @@ def run_task6_horizons() -> pd.DataFrame:
     print(f"Task 6 long nominal runs (20k + 100k) finished in {time.perf_counter() - t0:.1f}s")
 
     # Plot <Y>(t) curves
-    FIG_V2.mkdir(parents=True, exist_ok=True)
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.5))
     colors = {
         "HD 45364 (Li+22 Dyn)": "#1f77b4",
@@ -315,21 +315,21 @@ def run_task6_horizons() -> pd.DataFrame:
     axes[1].legend(fontsize=7.5, loc="upper left")
 
     fig.tight_layout()
-    fig.savefig(FIG_V2 / "fig09_v2_nominal_horizons.png", dpi=300)
-    fig.savefig(FIG_V2 / "fig09_v2_nominal_horizons.pdf")
+    fig.savefig(FIG_DIR / "fig09_nominal_horizons.png", dpi=300)
+    fig.savefig(FIG_DIR / "fig09_nominal_horizons.pdf")
     plt.close(fig)
 
     summary = []
     for r in res_20k + res_100k:
         summary.append({k: v for k, v in r.items() if k not in ("ts", "meg_hist")})
     df_sum = pd.DataFrame(summary)
-    df_sum.to_csv(TAB_V2 / "table_v2_task6_horizons.csv", index=False)
+    df_sum.to_csv(TAB_DIR / "table_exoplanet_horizons.csv", index=False)
     return df_sum
 
 
 def main() -> None:
-    DATA_V2.mkdir(parents=True, exist_ok=True)
-    TAB_V2.mkdir(parents=True, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
 
     rv_df = check_nominal_rv_and_periods()
     print("=== TASK 5b NOMINAL PERIOD & RV VERIFICATION ===")

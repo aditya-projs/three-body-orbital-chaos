@@ -13,8 +13,8 @@ from Code.chaos.lyapunov import compute_shadow_ftle
 
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_V2 = ROOT / "Data" / "v2"
-TAB_V2 = ROOT / "Results" / "v2" / "tables"
+DATA_DIR = ROOT / "Data"
+TAB_DIR = ROOT / "Results" / "tables"
 T1 = 2.0 * math.pi
 
 
@@ -79,12 +79,12 @@ def analyze_system(pratio: float, n_orbits: int = 25000) -> dict:
 
 
 def main() -> None:
-    DATA_V2.mkdir(parents=True, exist_ok=True)
-    TAB_V2.mkdir(parents=True, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
     rows = [analyze_system(pr) for pr in (1.80, 1.90, 1.95, 2.00, 2.15)]
     df = pd.DataFrame(rows)
-    df.to_csv(DATA_V2 / "task2_lyapunov_reconciliation.csv", index=False)
-    df.to_csv(TAB_V2 / "table_v2_lyapunov_reconciliation.csv", index=False)
+    df.to_csv(DATA_DIR / "lyapunov_reconciliation.csv", index=False)
+    df.to_csv(TAB_DIR / "table_lyapunov_reconciliation.csv", index=False)
     print(df.to_string(index=False))
 
 

@@ -12,11 +12,10 @@ All source code lives under `Code/`:
 
 - `Code/physics/` — SymPy verification of the 10 classical integrals and Lagrange–Jacobi identity (`verify_derivations.py`), conserved-quantity diagnostics, Newton–Raphson two-body Kepler solver, and Simó's figure-eight initial conditions (`diagnostics.py`).
 - `Code/integrators/` — Two-body Kepler benchmarks, figure-eight periodicity checks, $\mathcal{O}(\Delta t^2)$ `leapfrog` convergence, and Brouwer's-law energy-error scaling (`stage_c_validation.py`).
-- `Code/chaos/` — Benettin-renormalized shadow-orbit Finite-Time Lyapunov Exponent (FTLE) implementation + `REBOUND` variational MEGNO wrapper (`lyapunov.py`), figure-eight mass-perturbation sweeps & Poincaré sections, and Pythagorean three-body close-encounter / predictability-horizon experiments (`stage_d_experiments.py`).
-- `Code/experiments/` — Compact two-planet parameter-space stability maps across $(P_2/P_1, e_2, \mu, \Delta i, \Delta\varpi)$ (`stage_e_resonance_maps.py`) and a symmetric $25{,}000\,T_1$ MEGNO vs. FTLE horizon-convergence benchmark (`horizon_check.py`).
-- `Code/exoplanets/` — NASA Exoplanet Archive TAP client (`fetch_nasa_archive.py`) and common-epoch Monte Carlo `IAS15+MEGNO` stability ensembles (`stage_f_mc_stability.py`).
-- `Code/v2/` — Hill-subset separation and Figure 7 inclination/apsidal maps (`task3_4_hill_and_fig7.py`), Lyapunov-time reconciliation (`task2_reconcile_lyapunov.py`), and five-prior inclination/mass-scaling ensembles plus 20k/100k horizons (`task5_6_exoplanet_v2.py`).
-- `Code/tests/` — Automated `pytest` verification suite (`test_stage_c.py`, `test_stage_d.py`, `test_stage_f.py`, `test_v2_review.py`; 13/13 tests passing).
+- `Code/chaos/` — Benettin-renormalized shadow-orbit Finite-Time Lyapunov Exponent (FTLE) implementation + `REBOUND` variational MEGNO wrapper (`lyapunov.py`), figure-eight mass-perturbation sweeps & Poincaré sections, Pythagorean close-encounter experiments (`stage_d_experiments.py`), and Lyapunov-time reconciliation (`reconcile_lyapunov.py`).
+- `Code/experiments/` — Compact two-planet parameter-space stability maps across $(P_2/P_1, e_2, \mu, \Delta i, \Delta\varpi)$ (`stage_e_resonance_maps.py`), symmetric $25{,}000\,T_1$ MEGNO vs. FTLE horizon-convergence benchmark (`horizon_check.py`), and Hill-subset separation / inclination-apsidal maps (`hill_stability_maps.py`).
+- `Code/exoplanets/` — NASA Exoplanet Archive TAP client (`fetch_nasa_archive.py`), common-epoch Monte Carlo `IAS15+MEGNO` stability ensembles (`stage_f_mc_stability.py`), and five-prior inclination/mass-scaling ensembles plus 20k/100k horizons (`exoplanet_priors_horizons.py`).
+- `Code/tests/` — Automated `pytest` verification suite (`test_stage_c.py`, `test_stage_d.py`, `test_stage_f.py`, `test_hill_and_exoplanets.py`; 13/13 tests passing).
 - `Code/build_reference_index.py`, `Code/search_index.py` — Local PDF reference-corpus indexing and search utilities.
 
 ---
@@ -39,9 +38,9 @@ All source code lives under `Code/`:
 - Symmetric $25{,}000\,T_1$ convergence tests across 15 systems show **93.3%** self-consistency between $5{,}000\,T_1$ and $25{,}000\,T_1$ and **86.7%** mutual agreement at $25{,}000\,T_1$; Table 4 reconciles `t_L,slope`, `t_L,var`, and finite-time shear-biased `1/λ_FTLE`.
 - In E3, anti-aligned apsides at 3:2 double regularity (`21.8%` vs. `10.8%`) with comparable disruption; the $\Delta i \gtrsim 20^\circ\text{--}40^\circ$ chaos onset appears only in 3:2 panels, while 2:1 panels stay mostly regular/transitional to $60^\circ$.
 
-![Resonance stability maps with Hill-stability and crossing boundaries](Results/v2/figures/fig05_v2_resonance_hill_maps.png)
+![Resonance stability maps with Hill-stability and crossing boundaries](Results/figures/fig05_resonance_hill_maps.png)
 
-![Mutual inclination and apsidal alignment Hill-stability maps](Results/v2/figures/fig07_v2_inclination_hill_maps.png)
+![Mutual inclination and apsidal alignment Hill-stability maps](Results/figures/fig07_inclination_hill_maps.png)
 
 ### 3. Common-Epoch Exoplanet Audits
 Using published common-epoch phases ($T_p$ or $\lambda_0$), nominal integrations reach $100{,}000\,P_1$ and Monte Carlo ensembles total **4,056 runs** across five inclination and mass-scaling priors (`N = 150` each) with 95% Wilson intervals:
@@ -61,7 +60,7 @@ Using published common-epoch phases ($T_p$ or $\lambda_0$), nominal integrations
 
 ![Common-epoch Monte Carlo stability ensembles across inclination and mass priors](Results/figures/fig08_exoplanet_mc_stability.png)
 
-![Extended nominal MEGNO evolution out to 100,000 inner orbital periods](Results/v2/figures/fig09_v2_nominal_horizons.png)
+![Extended nominal MEGNO evolution out to 100,000 inner orbital periods](Results/figures/fig09_nominal_horizons.png)
 
 ---
 
@@ -79,4 +78,4 @@ PYTHONPATH=. pytest -v Code/tests/
 ./reproduce.sh
 ```
 
-Generated PDFs and analysis outputs are written under `Results/` and `Results/v2/`; provenance is recorded in `Results/v2/provenance_v2.json`.
+Analysis outputs are written under `Results/`; provenance is recorded in `Results/provenance.json`.

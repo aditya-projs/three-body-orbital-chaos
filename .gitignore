@@ -24,13 +24,16 @@ Data/
 Code/double_pendulum.xml
 
 # Exclude generated non-README results
-Results/tables/
+Results/tables/*.csv
+!Results/tables/table_hill_subset_summary.csv
+!Results/tables/table_lyapunov_reconciliation.csv
+!Results/tables/table_mc_all_priors_wilson.csv
+!Results/tables/table_exoplanet_horizons.csv
 Results/animations/
-Results/provenance.json
 Results/figures/*.png
 !Results/figures/fig01_figure_eight_validation.png
 !Results/figures/fig04_pythagorean_close_encounters.png
-!Results/figures/fig05_resonance_stability_maps.png
+!Results/figures/fig05_resonance_hill_maps.png
+!Results/figures/fig07_inclination_hill_maps.png
 !Results/figures/fig08_exoplanet_mc_stability.png
-Results/v2/figures/*.pdf
-Results/v2/tables/*.json
+!Results/figures/fig09_nominal_horizons.png

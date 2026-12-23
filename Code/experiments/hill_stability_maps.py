@@ -1,4 +1,4 @@
-"""Tasks 3 & 4: Hill-stability & orbit-crossing separation on E1 & E3 maps + reproducible Figure 5 & 7 v2."""
+"""Hill-stability & orbit-crossing separation on E1 & E3 maps + Figures 5 & 7."""
 
 from __future__ import annotations
 
@@ -14,9 +14,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT / "Data"
-DATA_V2 = ROOT / "Data" / "v2"
-FIG_V2 = ROOT / "Results" / "v2" / "figures"
-TAB_V2 = ROOT / "Results" / "v2" / "tables"
+FIG_DIR = ROOT / "Results" / "figures"
+TAB_DIR = ROOT / "Results" / "tables"
 
 
 def wilson_ci(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
@@ -78,15 +77,15 @@ def summarize_four_tier(df: pd.DataFrame, subset_name: str, group_name: str) -> 
     return out
 
 
-def make_v2_figures(e1_df: pd.DataFrame, e3_df: pd.DataFrame) -> None:
-    FIG_V2.mkdir(parents=True, exist_ok=True)
+def make_hill_figures(e1_df: pd.DataFrame, e3_df: pd.DataFrame) -> None:
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"font.size": 10})
 
     # Custom colormap with masked NaN (Disrupted) shown in distinct light-cyan/slate
     cmap = plt.get_cmap("inferno").copy()
     cmap.set_bad(color="#5bc0be")
 
-    # Fig 5 v2: P2/P1 vs e2 with distinct Disrupted color + Gladman Hill & Orbit-Crossing boundaries
+    # Fig 5: P2/P1 vs e2 with distinct Disrupted color + Gladman Hill & Orbit-Crossing boundaries
     fig, axes = plt.subplots(1, 2, figsize=(13.2, 4.9), sharey=True)
     for ax, mu, title in [
         (axes[0], 1e-4, "Sub-Neptune Regime ($\\mu = m_p/M_\\star = 10^{-4}$)"),
@@ -122,11 +121,11 @@ def make_v2_figures(e1_df: pd.DataFrame, e3_df: pd.DataFrame) -> None:
     axes[1].legend(handles=handles, loc="lower right", fontsize=7.5, framealpha=0.85, facecolor="#222222", labelcolor="white")
     cbar = fig.colorbar(pcm, ax=axes, fraction=0.025, pad=0.02)
     cbar.set_label("$\\log_{10}\\langle Y \\rangle$ (Surviving: Regular $\\leq 0.32$; Chaotic $> 0.48$)")
-    fig.savefig(FIG_V2 / "fig05_v2_resonance_hill_maps.png", dpi=300, bbox_inches="tight")
-    fig.savefig(FIG_V2 / "fig05_v2_resonance_hill_maps.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "fig05_resonance_hill_maps.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "fig05_resonance_hill_maps.pdf", bbox_inches="tight")
     plt.close(fig)
 
-    # Fig 7 v2: Mutual Inclination & Apsidal Alignment with distinct Disrupted color + Hill boundary
+    # Fig 7: Mutual Inclination & Apsidal Alignment with distinct Disrupted color + Hill boundary
     fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.8), sharex=True, sharey=True)
     panels = [
         (0, 0, 1.530, 0.0, "3:2 ($P_2/P_1=1.530$), Aligned ($\\Delta\\varpi=0^\\circ$)"),
@@ -163,14 +162,14 @@ def make_v2_figures(e1_df: pd.DataFrame, e3_df: pd.DataFrame) -> None:
     axes[1, 1].legend(handles=handles, loc="upper right", fontsize=7.5, framealpha=0.85, facecolor="#222222", labelcolor="white")
     cbar = fig.colorbar(pcm, ax=axes, fraction=0.025, pad=0.02)
     cbar.set_label("$\\log_{10}\\langle Y \\rangle$ (Surviving orbits only)")
-    fig.savefig(FIG_V2 / "fig07_v2_inclination_hill_maps.png", dpi=300, bbox_inches="tight")
-    fig.savefig(FIG_V2 / "fig07_v2_inclination_hill_maps.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "fig07_inclination_hill_maps.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "fig07_inclination_hill_maps.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
 def main() -> None:
-    DATA_V2.mkdir(parents=True, exist_ok=True)
-    TAB_V2.mkdir(parents=True, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
 
     e1_df = pd.read_csv(DATA_DIR / "stage_e1_resonance_maps.csv")
     e3_df = pd.read_csv(DATA_DIR / "stage_e3_inclination_apsidal.csv")
@@ -184,8 +183,8 @@ def main() -> None:
         for col in m_df.columns:
             df[col] = m_df[col].values
 
-    e1_df.to_csv(DATA_V2 / "stage_e1_with_hill.csv", index=False)
-    e3_df.to_csv(DATA_V2 / "stage_e3_with_hill.csv", index=False)
+    e1_df.to_csv(DATA_DIR / "stage_e1_with_hill.csv", index=False)
+    e3_df.to_csv(DATA_DIR / "stage_e3_with_hill.csv", index=False)
 
     summary_rows = []
     for mu in (1e-4, 1e-3):
@@ -201,8 +200,8 @@ def main() -> None:
             summary_rows.append(summarize_four_tier(sub[sub["hill_and_noncrossing"]], "hill_stable_noncrossing", lbl))
 
     sum_df = pd.DataFrame(summary_rows)
-    sum_df.to_csv(TAB_V2 / "table_v2_hill_subset_summary.csv", index=False)
-    make_v2_figures(e1_df, e3_df)
+    sum_df.to_csv(TAB_DIR / "table_hill_subset_summary.csv", index=False)
+    make_hill_figures(e1_df, e3_df)
     print(sum_df[["group", "subset", "n", "reg_pct", "trans_pct", "chao_pct", "disr_pct"]].to_string(index=False))
 
 

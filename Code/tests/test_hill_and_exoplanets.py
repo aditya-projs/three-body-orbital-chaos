@@ -1,4 +1,4 @@
-"""v2 Review unit tests: Gladman Hill stability, nominal RV/period checks, Wilson CI, and run-count bookkeeping."""
+"""Hill stability, nominal RV/period checks, Wilson CI, and run-count bookkeeping."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from Code.exoplanets.stage_f_mc_stability import (
     _extract_angles,
     get_system_catalog,
 )
-from Code.v2.task3_4_hill_and_fig7 import gladman_hill_metrics, wilson_ci
+from Code.experiments.hill_stability_maps import gladman_hill_metrics, wilson_ci
 
 
 ROOT = Path(__file__).resolve().parent.parent.parent
