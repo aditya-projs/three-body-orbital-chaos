@@ -17,7 +17,7 @@ All source code lives under `Code/`:
 - `Code/exoplanets/` — NASA Exoplanet Archive TAP client (`fetch_nasa_archive.py`) and common-epoch Monte Carlo `IAS15+MEGNO` stability ensembles (`stage_f_mc_stability.py`).
 - `Code/v2/` — Hill-subset separation and Figure 7 inclination/apsidal maps (`task3_4_hill_and_fig7.py`), Lyapunov-time reconciliation (`task2_reconcile_lyapunov.py`), and five-prior inclination/mass-scaling ensembles plus 20k/100k horizons (`task5_6_exoplanet_v2.py`).
 - `Code/tests/` — Automated `pytest` verification suite (`test_stage_c.py`, `test_stage_d.py`, `test_stage_f.py`, `test_v2_review.py`; 13/13 tests passing).
-- `Code/build_manuscript_pdf.py`, `Code/build_reference_index.py`, `Code/search_index.py`, `Code/render_animations.py` — Local PDF rendering (embedded figures and clickable repository links), PDF indexing, and animation utilities.
+- `Code/build_reference_index.py`, `Code/search_index.py` — Local PDF reference-corpus indexing and search utilities.
 
 ---
 
@@ -60,17 +60,11 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Optional system dependency for LaTeX PDF rendering (PyMuPDF fallback included)
-brew install tectonic
-
 # Run automated physics & integrator test suite (13 tests)
 PYTHONPATH=. pytest -v Code/tests/
 
 # Full reproduction pipeline
 ./reproduce.sh
-
-# Render the manuscript PDF with embedded figures and clickable links
-PYTHONPATH=. python Code/build_manuscript_pdf.py
 ```
 
 Generated PDFs and analysis outputs are written under `Results/` and `Results/v2/`; provenance is recorded in `Results/v2/provenance_v2.json`.
