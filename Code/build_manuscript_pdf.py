@@ -1,4 +1,4 @@
-"""Render Notes/manuscript.md with embedded figures into Results/manuscript.pdf cleanly."""
+"""Render full manuscript (from Notes/manuscript_v2.tex with figure embeds) into Results/manuscript.pdf."""
 
 from __future__ import annotations
 
@@ -10,112 +10,226 @@ import pymupdf
 
 
 ROOT = Path(__file__).resolve().parent.parent
-MD_PATH = ROOT / "Notes" / "manuscript.md"
+TEX_PATH = ROOT / "Notes" / "manuscript_v2.tex"
+MD_EXPORT_PATH = ROOT / "Notes" / "manuscript_v2_exported.md"
 OUT_PDF = ROOT / "Results" / "manuscript.pdf"
+REPO_URL = "https://github.com/aditya-projs/three-body-orbital-chaos"
 
 
-def latex_inline_to_html(expr: str) -> str:
-    # Handle common LaTeX constructs into clean HTML
-    s = expr.strip()
-    token_map = [
-        (r"\langle", "&lang;"),
-        (r"\rangle", "&rang;"),
-        (r"\Delta", "&Delta;"),
-        (r"\varpi", "&varpi;"),
-        (r"\lambda", "&lambda;"),
-        (r"\sigma", "&sigma;"),
-        (r"\rho", "&rho;"),
-        (r"\tau", "&tau;"),
-        (r"\mu", "&mu;"),
-        (r"\Omega", "&Omega;"),
-        (r"\omega", "&omega;"),
-        (r"\delta", "&delta;"),
-        (r"\approx", "&approx;"),
-        (r"\sim", "&sim;"),
-        (r"\le", "&le;"),
-        (r"\ge", "&ge;"),
-        (r"\times", "&times;"),
-        (r"\pm", "&plusmn;"),
-        (r"\in", "&isin;"),
-        (r"\to", "&rarr;"),
-        (r"\cdot", "&middot;"),
-        (r"\min", "min"),
-        (r"\%", "%"),
-        (r"\{", "{"),
-        (r"\}", "}"),
-        (r"^\circ", "&deg;"),
-        (r"\circ", "&deg;"),
-        (r"\dot{y}", "y&#775;"),
-        (r"\dot{x}", "x&#775;"),
-        (r"\ddot{I}", "I&#776;"),
-        (r"\odot", "&#9737;"),
-        (r"\star", "&starf;"),
-        (r"\sin", "sin"),
-        (r"\ln", "ln"),
-        (r"\sum_k", "&sum;<sub>k</sub>"),
-        (r"\|", "||"),
-        (r"\;", " "),
-        (r"\,", " "),
-        (r"\ ", " "),
-    ]
-    for k, v in token_map:
-        s = s.replace(k, v)
-    s = re.sub(r"\\mathcal\{([^\}]+)\}", r"\1", s)
-    s = re.sub(r"\\text\{([^\}]+)\}", r"\1", s)
-    s = re.sub(r"\\mathbf\{([^\}]+)\}", r"<b>\1</b>", s)
-    s = re.sub(r"\\frac\{([^\}]+)\}\{([^\}]+)\}", r"(\1)/(\2)", s)
-    # Superscripts and subscripts
-    s = re.sub(r"\^\{([^\}]+)\}", r"<sup>\1</sup>", s)
-    s = re.sub(r"\^([A-Za-z0-9\-\+]+)", r"<sup>\1</sup>", s)
-    s = re.sub(r"_\{([^\}]+)\}", r"<sub>\1</sub>", s)
-    s = re.sub(r"_([A-Za-z0-9]+)", r"<sub>\1</sub>", s)
-    return f"<i>{s}</i>"
+def _strip_braces(text: str) -> str:
+    prev = None
+    out = text
+    while prev != out:
+        prev = out
+        out = re.sub(r"\{[^{}]*\}", lambda m: m.group(0)[1:-1], out)
+    return out
 
 
-def main() -> None:
-    raw = MD_PATH.read_text(encoding="utf-8")
-    # Replace display equations before markdown parsing
-    raw = raw.replace(
-        r"$$\ddot{\mathbf{r}}_i = -G \sum_{\substack{j=1 \\ j \neq i}}^{3} m_j \frac{\mathbf{r}_i - \mathbf{r}_j}{r_{ij}^3}, \qquad i \in \{1, 2, 3\}. \tag{1}$$",
-        "\n<p style='text-align:center; font-size:10.5pt; margin:8px 0;'><i><b>r&#776;</b><sub>i</sub> = &minus;G &sum;<sub>j&ne;i</sub> m<sub>j</sub> (<b>r</b><sub>i</sub> &minus; <b>r</b><sub>j</sub>) / r<sub>ij</sub><sup>3</sup>, &nbsp;&nbsp; i &isin; {1, 2, 3} &nbsp;&nbsp;&nbsp; (1)</i></p>\n",
+def latex_to_markdown(tex: str, commit_sha: str) -> str:
+    body_match = re.search(r"\\begin\{document\}(.*?)\\end\{document\}", tex, re.S)
+    body = body_match.group(1) if body_match else tex
+
+    title_m = re.search(r"\\title\{(.*?)\}\s*\\author\{(.*?)\}\s*\\date\{(.*?)\}", body, re.S)
+    header_md = ""
+    if title_m:
+        title = re.sub(r"\\textbf\{(.*?)\}", r"\1", title_m.group(1)).strip()
+        author_raw = title_m.group(2)
+        author_parts = [p.strip() for p in author_raw.split("\\\\")]
+        author_clean = []
+        for p in author_parts:
+            p = re.sub(r"\\small\s*", "", p)
+            p = re.sub(r"\\texttt\{(.*?)\}", r"`\1`", p)
+            p = p.replace("\\quad|\\quad", " | ").replace("\\&", "&")
+            p = re.sub(r"\\[a-zA-Z]+\s*", " ", p)
+            author_clean.append(" ".join(p.split()))
+        date_str = title_m.group(3).strip()
+        header_md = (
+            f"# {title}\n\n"
+            + "  \n".join(f"**{line}**" if i == 0 else line for i, line in enumerate(author_clean))
+            + f"  \n*Date:* {date_str}\n\n---\n\n"
+        )
+
+    body = re.sub(r"\\maketitle", "", body)
+    body = re.sub(
+        r"\\begin\{abstract\}(.*?)\\end\{abstract\}",
+        lambda m: "## Abstract\n\n" + m.group(1).strip() + "\n\n",
+        body,
+        flags=re.S,
     )
-    raw = raw.replace("../Results/figures/", "")
 
-    # Protect inline $...$ as placeholders before mistune so mistune doesn't eat underscores inside math
-    math_slots: list[str] = []
+    # Convert figures
+    def _fig_repl(m: re.Match) -> str:
+        block = m.group(1)
+        img_m = re.search(r"\\includegraphics\[[^\]]*\]\{([^}]+)\}", block)
+        cap_m = re.search(r"\\caption\{(.*?)\}", block, re.S)
+        img_name = img_m.group(1) if img_m else ""
+        png_name = Path(img_name).with_suffix(".png").name
+        caption = cap_m.group(1).strip() if cap_m else ""
+        out = ""
+        if png_name:
+            out += f"\n\n![{caption}]({png_name})\n\n"
+        if caption:
+            out += f"*Figure:* {caption}\n\n"
+        return out
 
-    def _stash(m: re.Match) -> str:
-        idx = len(math_slots)
-        math_slots.append(latex_inline_to_html(m.group(1)))
-        return f"@@MATH{idx}@@"
+    body = re.sub(r"\\begin\{figure\}\[[^\]]*\](.*?)\\end\{figure\}", _fig_repl, body, flags=re.S)
 
-    stashed = re.sub(r"\$([^\$]+)\$", _stash, raw)
-    html_body = mistune.create_markdown(plugins=["table"], escape=False)(stashed)
-    for idx, html_expr in enumerate(math_slots):
-        html_body = html_body.replace(f"@@MATH{idx}@@", html_expr)
+    # Convert tables
+    table_counter = 0
 
-    full_html = f"""
-    <html>
-    <head>
-    <style>
-      body {{ font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.42; color: #1a1a1a; }}
-      h1 {{ font-size: 14.5pt; color: #0b2545; border-bottom: 1.5px solid #0b2545; padding-bottom: 4px; }}
-      h2 {{ font-size: 11.5pt; color: #13315c; margin-top: 14px; }}
-      h3 {{ font-size: 10pt; color: #1d4e89; margin-top: 10px; }}
-      table {{ border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 8.2pt; }}
-      th, td {{ border: 0.6px solid #bbbbbb; padding: 4px 5px; text-align: left; }}
-      th {{ background-color: #eef3f8; font-weight: bold; }}
-      img {{ max-width: 100%; height: auto; margin: 6px 0; }}
-      code {{ font-family: Courier, monospace; font-size: 8.3pt; background-color: #f4f4f4; padding: 1px 3px; }}
-    </style>
-    </head>
-    <body>{html_body}</body>
-    </html>
-    """
+    def _tab_repl(m: re.Match) -> str:
+        nonlocal table_counter
+        table_counter += 1
+        block = m.group(1)
+        cap_m = re.search(r"\\caption\{(.*?)\}", block, re.S)
+        caption = cap_m.group(1).strip() if cap_m else ""
+        tabular_m = re.search(r"\\begin\{tabular\}\{[^}]*\}(.*?)\\end\{tabular\}", block, re.S)
+        rows_md = ""
+        if tabular_m:
+            raw_rows = [r.strip() for r in tabular_m.group(1).split("\\\\")]
+            parsed_rows = []
+            for r in raw_rows:
+                r_clean = re.sub(r"\\(toprule|midrule|bottomrule|hline)\b", "", r).strip()
+                if not r_clean:
+                    continue
+                cells = [c.strip() for c in r_clean.split("&")]
+                parsed_rows.append(cells)
+            if len(parsed_rows) >= 2:
+                hdr = parsed_rows[0]
+                sep = ["---"] * len(hdr)
+                body_rows = parsed_rows[1:]
+                lines = [
+                    "| " + " | ".join(hdr) + " |",
+                    "| " + " | ".join(sep) + " |",
+                ]
+                for br in body_rows:
+                    if len(br) < len(hdr):
+                        br = br + [""] * (len(hdr) - len(br))
+                    lines.append("| " + " | ".join(br[: len(hdr)]) + " |")
+                rows_md = "\n".join(lines) + "\n\n"
+        return f"\n\n**Table {table_counter}.** {caption}\n\n{rows_md}"
+
+    body = re.sub(r"\\begin\{table\}\[[^\]]*\](.*?)\\end\{table\}", _tab_repl, body, flags=re.S)
+
+    # Equations
+    body = re.sub(
+        r"\\begin\{equation\}(.*?)\\end\{equation\}",
+        lambda m: "\n\n$$" + m.group(1).strip() + "$$\n\n",
+        body,
+        flags=re.S,
+    )
+
+    # Lists
+    body = re.sub(r"\\begin\{itemize\}(.*?)\\end\{itemize\}", lambda m: _itemize(m.group(1)), body, flags=re.S)
+    body = re.sub(r"\\begin\{enumerate\}(.*?)\\end\{enumerate\}", lambda m: _enumerate(m.group(1)), body, flags=re.S)
+
+    # Sections
+    body = re.sub(r"\\section\*\{([^}]*)\}", r"\n\n## \1\n\n", body)
+    body = re.sub(r"\\section\{([^}]*)\}", r"\n\n## \1\n\n", body)
+    body = re.sub(r"\\subsection\{([^}]*)\}", r"\n\n### \1\n\n", body)
+
+    # Inline formatting
+    body = body.replace("\\&", "&").replace("\\%", "%").replace("\\_", "_")
+    body = body.replace("\\'e", "é").replace("\\~n", "ñ").replace("\\v{s}", "š")
+    body = body.replace("---", "—").replace("--", "–").replace("~", " ")
+    body = re.sub(r"\\textbf\{([^}]*)\}", r"**\1**", body)
+    body = re.sub(r"\\texttt\{([^}]*)\}", r"`\1`", body)
+    body = re.sub(r"\\emph\{([^}]*)\}", r"*\1*", body)
+    body = re.sub(r"\\href\{[^}]*\}\{([^}]*)\}", r"\1", body)
+
+    # Clean math tokens inside $...$ and $$...$$ to readable Unicode/HTML
+    def _clean_math(expr: str) -> str:
+        s = expr.strip()
+        replacements = [
+            (r"\langle", "⟨"), (r"\rangle", "⟩"),
+            (r"\Delta", "Δ"), (r"\varpi", "ϖ"), (r"\lambda", "λ"),
+            (r"\sigma", "σ"), (r"\rho", "ρ"), (r"\tau", "τ"),
+            (r"\mu", "μ"), (r"\Omega", "Ω"), (r"\omega", "ω"),
+            (r"\delta", "δ"), (r"\approx", "≈"), (r"\sim", "∼"),
+            (r"\le", "≤"), (r"\ge", "≥"), (r"\times", "×"),
+            (r"\pm", "±"), (r"\in", "∈"), (r"\to", "→"),
+            (r"\cdot", "·"), (r"\odot", "☉"), (r"\star", "★"),
+            (r"\quad", "  "), (r"\qquad", "    "), (r"\,", " "), (r"\;", " "),
+            (r"\textnormal", ""), (r"\mathrm", ""), (r"\mathbf", ""), (r"\mathcal", ""),
+            (r"\text", ""), (r"\operatorname", ""),
+            (r"\\", " "),
+        ]
+        for k, v in replacements:
+            s = s.replace(k, v)
+        s = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", s)
+        s = re.sub(r"\^\{([^{}]+)\}", r"<sup>\1</sup>", s)
+        s = re.sub(r"_\{([^{}]+)\}", r"<sub>\1</sub>", s)
+        s = _strip_braces(s)
+        return f"<i>{s}</i>"
+
+    body = re.sub(r"\$\$(.*?)\$\$", lambda m: "\n\n<p style='text-align:center;'>" + _clean_math(m.group(1)) + "</p>\n\n", body, flags=re.S)
+    body = re.sub(r"\$([^\$]+)\$", lambda m: _clean_math(m.group(1)), body)
+
+    # Remove leftover LaTeX commands
+    body = re.sub(r"\\(label|ref|cite|citet|citep|noindent|centering|small|footnotesize|setlength|resizebox|toprule|midrule|bottomrule)\b(\[[^\]]*\])?(\{[^}]*\})?", "", body)
+    body = re.sub(r"\\[a-zA-Z]+", "", body)
+    body = re.sub(r"\n{3,}", "\n\n", body)
+
+    py_refs = sorted(set(re.findall(r"Code/[A-Za-z0-9_./-]+\.py", body)))
+    refs_lines = [
+        "## Code & Repository References",
+        "",
+        f"- Repository (pinned commit): [{REPO_URL}/tree/{commit_sha}]({REPO_URL}/tree/{commit_sha})",
+    ]
+    for ref in py_refs:
+        refs_lines.append(f"- `{ref}`: [{REPO_URL}/blob/{commit_sha}/{ref}]({REPO_URL}/blob/{commit_sha}/{ref})")
+    refs_md = "\n".join(refs_lines) + "\n"
+
+    return header_md + body.strip() + "\n\n" + refs_md
+
+
+def _itemize(block: str) -> str:
+    items = re.findall(r"\\item\s+(.*?)(?=(?:\\item\s+)|$)", block, flags=re.S)
+    return "\n" + "\n".join(f"- {it.strip()}" for it in items if it.strip()) + "\n\n"
+
+
+def _enumerate(block: str) -> str:
+    items = re.findall(r"\\item\s+(.*?)(?=(?:\\item\s+)|$)", block, flags=re.S)
+    return "\n" + "\n".join(f"{i+1}. {it.strip()}" for i, it in enumerate(items) if it.strip()) + "\n\n"
+
+
+def main(commit_sha: str = "339c6250bc720a8b319d310d75253fd686b23324") -> None:
+    tex = TEX_PATH.read_text(encoding="utf-8")
+    md_text = latex_to_markdown(tex, commit_sha=commit_sha)
+    MD_EXPORT_PATH.write_text(md_text, encoding="utf-8")
+
+    html_body = mistune.create_markdown(plugins=["table"], escape=False)(md_text)
+    full_html = f"""<html>
+<head>
+<style>
+  body {{ font-family: Helvetica, Arial, sans-serif; font-size: 9.2pt; line-height: 1.38; color: #1a1a1a; }}
+  h1 {{ font-size: 13.5pt; color: #0b2545; border-bottom: 1.5px solid #0b2545; padding-bottom: 4px; }}
+  h2 {{ font-size: 11.2pt; color: #13315c; margin-top: 12px; page-break-after: avoid; }}
+  h3 {{ font-size: 9.8pt; color: #1d4e89; margin-top: 9px; page-break-after: avoid; }}
+  table {{ border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 7.8pt; }}
+  th, td {{ border: 0.6px solid #bbbbbb; padding: 3px 4px; text-align: left; }}
+  th {{ background-color: #eef3f8; font-weight: bold; }}
+  img {{ display: block; max-width: 100%; max-height: 230pt; width: auto; height: auto; margin: 6px auto; }}
+  code {{ font-family: Courier, monospace; font-size: 8.0pt; background-color: #f4f4f4; padding: 1px 3px; }}
+  a {{ color: #0b5394; text-decoration: underline; }}
+</style>
+</head>
+<body>{html_body}</body>
+</html>"""
+
+    # Collect PNGs from both Results/figures and Results/v2/figures into a temp archive dir
+    archive_dir = ROOT / "Results" / ".pdf_figures_tmp"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    for src_dir in (ROOT / "Results" / "figures", ROOT / "Results" / "v2" / "figures"):
+        if src_dir.exists():
+            for p in src_dir.glob("*.png"):
+                target = archive_dir / p.name
+                target.write_bytes(p.read_bytes())
+
     OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
     mediabox = pymupdf.paper_rect("letter")
     where = mediabox + (42, 42, -42, -42)
-    arch = pymupdf.Archive(str(ROOT / "Results" / "figures"))
+    arch = pymupdf.Archive(str(archive_dir))
     story = pymupdf.Story(html=full_html, archive=arch)
     writer = pymupdf.DocumentWriter(str(OUT_PDF))
     more = 1
@@ -125,13 +239,28 @@ def main() -> None:
         story.draw(dev, None)
         writer.end_page()
     writer.close()
+
     doc = pymupdf.open(OUT_PDF)
-    doc.rewrite_images(dpi_threshold=200, dpi_target=150, quality=85)
+    url_pattern = re.compile(r"https://github\.com/[^\s)\]>]+")
+    added = set()
+    for pno, page in enumerate(doc):
+        for m in url_pattern.finditer(page.get_text("text")):
+            uri = m.group(0).rstrip("),.;]")
+            for r in page.search_for(uri):
+                key = (pno, round(r.x0, 1), round(r.y0, 1), uri)
+                if key not in added:
+                    page.insert_link({"kind": pymupdf.LINK_URI, "from": r, "uri": uri})
+                    added.add(key)
     tmp_pdf = OUT_PDF.with_suffix(".pdf.tmp")
     doc.save(str(tmp_pdf), garbage=4, deflate=True)
     num_pages = len(doc)
     doc.close()
     tmp_pdf.replace(OUT_PDF)
+
+    for p in archive_dir.glob("*"):
+        p.unlink()
+    archive_dir.rmdir()
+
     print(f"Compiled {OUT_PDF} ({num_pages} pages, {OUT_PDF.stat().st_size} bytes)")
 
 
