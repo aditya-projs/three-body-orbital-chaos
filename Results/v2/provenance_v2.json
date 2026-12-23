@@ -1,0 +1,20 @@
+{
+  "generated_utc": "2026-12-23T05:21:18.423881+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.3",
+  "rebound_version": "5.2.5",
+  "rebound_build": "Dec 17 2026 22:04:31",
+  "packages": {
+    "rebound": "5.2.5",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "pandas": "3.1.2",
+    "sympy": "1.14.0",
+    "requests": "2.34.2",
+    "pymupdf": "2.3",
+    "mistune": "3.4.0",
+    "pytest": "9.2.0"
+  }
+}

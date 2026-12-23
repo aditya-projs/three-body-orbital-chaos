@@ -32,3 +32,5 @@ Results/figures/*.png
 !Results/figures/fig04_pythagorean_close_encounters.png
 !Results/figures/fig05_resonance_stability_maps.png
 !Results/figures/fig08_exoplanet_mc_stability.png
+Results/v2/figures/*.pdf
+Results/v2/tables/*.json
