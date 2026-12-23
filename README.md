@@ -1,4 +1,4 @@
-# Three-Body Orbital Stability & Deterministic Chaos
+# Resonant Protection, Hill Boundaries, and Fit-Dependent Chaos in Three-Body and Two-Planet Exoplanetary Systems
 
 **Author:** Aditya Mittal | **School:** GIIS Abu Dhabi | **Grade:** 11
 
