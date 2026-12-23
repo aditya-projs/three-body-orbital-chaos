@@ -1,6 +1,6 @@
 # Three-Body Orbital Stability & Deterministic Chaos
 
-**Author:** Aditya Mittal | **School:** GIIS Abu Dhabi | **Grade:** 11-B
+**Author:** Aditya Mittal | **School:** GIIS Abu Dhabi | **Grade:** 11
 
 Numerical investigation of orbital stability, integrator convergence, and deterministic chaos in Newtonian three-body gravitational systems using [`REBOUND`](https://github.com/hannorein/rebound) (`IAS15`, `WHFast`, `leapfrog`), bridging classical choreographies and close-encounter scattering to common-epoch stability audits of resonant two-planet exoplanetary systems.
 
